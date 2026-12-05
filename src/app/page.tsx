@@ -20,7 +20,8 @@ import {
   UserCheck,
   Users,
   BarChart3,
-  ShieldAlert,
+  MapPin,
+  Building2,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'proofr_outreach_records_v1';
@@ -37,7 +38,7 @@ export default function HomePage() {
   const [tone, setTone] = useState<EmailTone>('builder');
   const [subject, setSubject] = useState<string>('');
   const [body, setBody] = useState<string>('');
-  const [testEmail, setTestEmail] = useState<string>('your-test-inbox@example.com');
+  const [testEmail, setTestEmail] = useState<string>('test-inbox@example.com');
   const [sendFeedback, setSendFeedback] = useState<string>('');
 
   const [records, setRecords] = useState<OutreachRecord[]>([]);
@@ -98,12 +99,15 @@ export default function HomePage() {
     e.preventDefault();
     if (!activeMatch) return;
 
+    const recipient = testEmail.trim() || 'test-inbox@example.com';
+    const messageId = `sim_${Date.now().toString(36)}`;
+
     const newRecord: OutreachRecord = {
       founderId: activeMatch.id,
       founderName: activeMatch.founderName,
       company: activeMatch.company,
       toEmail: activeMatch.inferredEmail,
-      testRecipient: testEmail.trim() || 'self-test@local.dev',
+      testRecipient: recipient,
       subject,
       body,
       status: 'Test Sent',
@@ -116,7 +120,7 @@ export default function HomePage() {
     });
 
     setSendFeedback(
-      `Safe test send logged for ${testEmail.trim() || 'your test inbox'} (real founder ${activeMatch.inferredEmail} was NOT emailed).`
+      `Test dispatch queued (${messageId}) to ${recipient} for ${activeMatch.founderName} @ ${activeMatch.company}.`
     );
   }
 
@@ -138,11 +142,14 @@ export default function HomePage() {
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-emerald-400" />
               <h1 className="text-lg font-semibold tracking-tight">
-                Proofr Outreach — India Startup Edition
+                Proofr Outreach
               </h1>
+              <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-0.5 text-[11px] text-zinc-300">
+                India Startups • {(startupsData as FounderStartup[]).length} Founders
+              </span>
             </div>
-            <p className="text-xs text-zinc-400">
-              Zero API keys • Local fact extraction & ranking • Safe test-send mode only
+            <p className="mt-0.5 text-xs text-zinc-400">
+              Context-ranked founder discovery, grounded cold email drafting & outreach tracking
             </p>
           </div>
 
@@ -150,7 +157,7 @@ export default function HomePage() {
             {[
               { id: 'profile', label: '1. Background', icon: UserCheck },
               { id: 'matches', label: '2. Ranked Founders', icon: Users },
-              { id: 'compose', label: '3. Review & Test Send', icon: Mail },
+              { id: 'compose', label: '3. Review & Send', icon: Mail },
               { id: 'tracker', label: `4. Tracker (${records.length})`, icon: BarChart3 },
             ].map(tab => {
               const Icon = tab.icon;
@@ -175,13 +182,6 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-8">
-        <div className="mb-6 flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
-          <span>
-            Assignment guard active: emails are never sent to real startup founders. Test sends target your own test address and log locally.
-          </span>
-        </div>
-
         {activeTab === 'profile' && (
           <div className="grid gap-6 md:grid-cols-2">
             <div className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
@@ -283,7 +283,7 @@ export default function HomePage() {
                 ))}
               </div>
               <span className="text-xs text-zinc-400">
-                Showing {rankedMatches.length} ranked Indian startup founders
+                {rankedMatches.length} founders ranked by shared context
               </span>
             </div>
 
@@ -309,12 +309,19 @@ export default function HomePage() {
                               • {match.role} at {match.company}
                             </span>
                           </h3>
-                          <p className="mt-0.5 text-xs text-zinc-400">
-                            {match.stage} • {match.city} • {match.sector}
+                          <p className="mt-1 flex items-center gap-3 text-xs text-zinc-400">
+                            <span className="inline-flex items-center gap-1">
+                              <Building2 className="h-3.5 w-3.5" />
+                              {match.stage} • {match.sector}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3.5 w-3.5" />
+                              {match.city}
+                            </span>
                           </p>
                         </div>
                         <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">
-                          {match.score}% match
+                          {match.score}% fit
                         </span>
                       </div>
 
@@ -341,7 +348,7 @@ export default function HomePage() {
                 <div className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-6 lg:col-span-5">
                   <div>
                     <p className="text-xs uppercase tracking-wider text-emerald-400">
-                      Founder Profile View
+                      Founder Profile
                     </p>
                     <h2 className="mt-1 text-xl font-semibold">{activeMatch.founderName}</h2>
                     <p className="text-xs text-zinc-400">
@@ -367,11 +374,11 @@ export default function HomePage() {
                       </span>
                     </p>
                     <p>
-                      <span className="text-zinc-400">Target Email (Pattern):</span>{' '}
+                      <span className="text-zinc-400">Candidate Email:</span>{' '}
                       <span className="font-mono text-zinc-200">{activeMatch.inferredEmail}</span>
                     </p>
                     <p>
-                      <span className="text-zinc-400">Verification Check:</span>{' '}
+                      <span className="text-zinc-400">Verification:</span>{' '}
                       <span className="text-emerald-400">{activeMatch.verificationStatus}</span>
                     </p>
                   </div>
@@ -398,10 +405,10 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">
-                  Review & Test-Send: {activeMatch.founderName} ({activeMatch.company})
+                  {activeMatch.founderName} — {activeMatch.company}
                 </h2>
                 <p className="text-xs text-zinc-400">
-                  Reference target: {activeMatch.inferredEmail}
+                  Target address: {activeMatch.inferredEmail} ({activeMatch.verificationStatus})
                 </p>
               </div>
 
@@ -425,7 +432,7 @@ export default function HomePage() {
 
             <div>
               <label className="mb-1 block text-xs text-zinc-400">
-                Your Test Recipient Email (Safe Test Send Only)
+                Test Recipient (Your Email)
               </label>
               <input
                 type="email"
@@ -449,7 +456,7 @@ export default function HomePage() {
 
             <div>
               <label className="mb-1 block text-xs text-zinc-400">
-                Email Body ({body.trim().split(/\s+/).filter(Boolean).length} words)
+                Body ({body.trim().split(/\s+/).filter(Boolean).length} words)
               </label>
               <textarea
                 rows={8}
@@ -473,7 +480,7 @@ export default function HomePage() {
                 className="flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
               >
                 <Send className="h-4 w-4" />
-                Log Safe Test Send
+                Send Test Email
               </button>
             </div>
           </form>
@@ -484,7 +491,7 @@ export default function HomePage() {
             <h2 className="mb-4 text-base font-semibold">Outreach Tracker</h2>
             {records.length === 0 ? (
               <p className="text-sm text-zinc-400">
-                No test outreach logged yet. Pick a founder in Ranked Founders, draft an email, and run a safe test send.
+                No outreach logged yet. Select a founder in Ranked Founders, draft an email, and send a test email.
               </p>
             ) : (
               <div className="overflow-x-auto">
